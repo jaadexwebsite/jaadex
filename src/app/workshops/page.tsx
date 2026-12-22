@@ -71,7 +71,7 @@ function CalendarWorkshopCard({ workshop }: { workshop: CalendarWorkshop }) {
     <article className="grid overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[#dce7ff] via-[#f5f8ff] to-[#ffe3cc] shadow-[0_1px_2px_rgb(7_7_79/0.04),0_8px_24px_-10px_rgb(7_7_79/0.14)] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="relative flex items-center justify-center p-5 md:p-6">
         {workshop.mediaType === "video" ? (
-          <video src={workshop.media} controls muted playsInline preload="metadata" aria-label={`${workshop.title} video`} className="aspect-video w-full rounded-2xl border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]" />
+          <video src={workshop.media} autoPlay loop muted playsInline preload="metadata" aria-hidden="true" className="aspect-video w-full rounded-2xl border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]" />
         ) : (
           <img src={workshop.media} alt={workshop.title} className="aspect-video w-full rounded-2xl border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]" />
         )}
