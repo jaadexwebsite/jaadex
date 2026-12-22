@@ -134,7 +134,7 @@ export default async function WorkshopsPage() {
           <div className="max-w-[520px] rounded-[20px] border border-line bg-white p-5 shadow-soft md:p-6">
             <Eyebrow>✦ JaaDeX Workshops</Eyebrow>
             <h1 className="my-4 font-display text-[clamp(34px,5vw,48px)] leading-[1.02] font-black tracking-[-2px] text-navy">
-              Learn. Create. <span className="text-orange">Experiment.</span>
+              Ai Hybrid Filmmaking Workshop
             </h1>
             <p className="mb-5 text-[14px] leading-[1.7] text-muted">
               JaaDeX workshops give students, teachers, creators, and aspiring filmmakers hands-on experience with animation, storytelling, and emerging creative technologies.
