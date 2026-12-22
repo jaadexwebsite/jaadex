@@ -18,7 +18,8 @@ export type WorkshopListItem = {
   date: string | null; // ISO, null = to be announced
   time: string; // "" = to be announced
   location: string; // "" = to be announced
-  image: string; // data URL
+  media: string; // data URL
+  mediaType: "image" | "video";
   registration: { enabled: boolean; capacity: number | null; count: number }; // capacity null = unlimited
 };
 
@@ -123,12 +124,12 @@ export function WorkshopList({ workshops }: { workshops: WorkshopListItem[] }) {
               className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-gradient-to-br from-white to-[#f3f7ff] px-5 py-4 shadow-[0_1px_2px_rgb(7_7_79/0.04),0_8px_24px_-10px_rgb(7_7_79/0.14)] sm:flex-nowrap"
             >
               <div className="flex min-w-0 flex-1 basis-full items-center gap-4 sm:basis-0">
-                {/* Data-URL image: plain img (next/image does not accept data: URLs). Landscape 16:9 with a white frame. */}
-                <img
-                  src={w.image}
-                  alt=""
-                  className="aspect-video w-44 shrink-0 rounded-lg border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]"
-                />
+                {/* Media is stored as a data URL, so use native media elements. */}
+                {w.mediaType === "video" ? (
+                  <video src={w.media} controls muted playsInline preload="metadata" aria-label={`${w.title} video`} className="aspect-video w-44 shrink-0 rounded-lg border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]" />
+                ) : (
+                  <img src={w.media} alt="" className="aspect-video w-44 shrink-0 rounded-lg border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]" />
+                )}
                 <div className="min-w-0 flex-1">
                   <h4 className="truncate text-[14px] font-semibold text-navy">{w.title}</h4>
                   <p className="mt-0.5 text-[12px] text-muted">{workshopWhenWhere(w.date, w.location)}</p>
@@ -234,7 +235,11 @@ export function WorkshopList({ workshops }: { workshops: WorkshopListItem[] }) {
           onClose={() => setDeleteTarget(null)}
         >
           <div className="flex items-center gap-3 rounded-xl border border-line bg-[#f5f8ff] p-3">
-            <img src={deleteTarget.image} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+            {deleteTarget.mediaType === "video" ? (
+              <video src={deleteTarget.media} muted playsInline preload="metadata" aria-hidden="true" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+            ) : (
+              <img src={deleteTarget.media} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+            )}
             <div className="min-w-0">
               <p className="truncate text-[14px] font-semibold text-navy">{deleteTarget.title}</p>
               <p className="mt-0.5 text-[12px] text-muted">{workshopWhenWhere(deleteTarget.date, deleteTarget.location)}</p>

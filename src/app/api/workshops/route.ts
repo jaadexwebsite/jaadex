@@ -26,7 +26,7 @@ export async function GET() {
   }
 }
 
-/** Admin-only create: session token + CSRF double-submit. Image stored as data URL. */
+/** Admin-only create: session token + CSRF double-submit. Media is stored as a data URL. */
 export async function POST(request: Request) {
   const csrfError = await validateCsrf(request);
   if (csrfError) return fail("csrf_invalid", "Security check failed. Refresh and try again.", 403);
@@ -60,7 +60,8 @@ export async function POST(request: Request) {
       date: parsed.data.date,
       time: parsed.data.time,
       location: parsed.data.location,
-      image: parsed.data.image,
+      media: parsed.data.media,
+      mediaType: parsed.data.mediaType,
     });
     return NextResponse.json(
       { success: true, message: "Workshop published.", id: String(created._id) },

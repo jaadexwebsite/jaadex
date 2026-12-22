@@ -34,9 +34,13 @@ export default async function WorkshopRegisterPage({ params }: PageProps<"/works
 
   return (
     <>
-      {/* Full-screen image. Plain img: the stored image is a data URL. */}
+      {/* Workshop media is stored as a data URL. */}
       <section className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-navy">
-        <img src={workshop.image} alt={workshop.title} className="absolute inset-0 h-full w-full object-cover" />
+        {workshop.mediaType === "video" ? (
+          <video src={workshop.media} autoPlay loop muted playsInline preload="metadata" aria-label={`${workshop.title} video`} className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <img src={workshop.media} alt={workshop.title} className="absolute inset-0 h-full w-full object-cover" />
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-navy/50 via-transparent to-transparent" aria-hidden="true" />
         <Container className="relative pt-6">
           <Link href="/workshops" className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-4 py-2 text-[13px] font-black text-royal hover:text-orange">

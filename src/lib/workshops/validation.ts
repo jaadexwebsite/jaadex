@@ -1,7 +1,31 @@
 /** Workshop validation shared by client + server. Strict: rejects unknown fields. */
 import { z } from "zod";
 
-export const workshopSchema = z
+type MediaType = "image" | "video";
+
+function validateMedia(media: string | undefined, mediaType: MediaType | undefined, ctx: z.RefinementCtx) {
+  if (media === undefined && mediaType === undefined) return;
+  if (media === undefined || mediaType === undefined) {
+    ctx.addIssue({ code: "custom", path: ["media"], message: "Choose an image or video." });
+    return;
+  }
+
+  const isImage = /^data:image\/(png|jpe?g|webp|gif);base64,/.test(media);
+  const isVideo = /^data:video\/(mp4|webm);base64,/.test(media);
+  if (mediaType === "image") {
+    if (!isImage) {
+      ctx.addIssue({ code: "custom", path: ["media"], message: "Upload a PNG, JPG, WEBP or GIF image." });
+    } else if (media.length > 4_500_000) {
+      ctx.addIssue({ code: "custom", path: ["media"], message: "Image too large — keep it under 3 MB." });
+    }
+  } else if (!isVideo) {
+    ctx.addIssue({ code: "custom", path: ["media"], message: "Upload an MP4 or WEBM video." });
+  } else if (media.length > 11_200_000) {
+    ctx.addIssue({ code: "custom", path: ["media"], message: "Video too large — keep it under 8 MB." });
+  }
+}
+
+const workshopObjectSchema = z
   .object({
     // Inner spaces collapsed so "AI  Film" and "AI Film" count as the same title.
     title: z
@@ -21,15 +45,20 @@ export const workshopSchema = z
       .max(200)
       .refine((v) => v === "" || v.length >= 2, "Enter a location.")
       .default(""),
-    // Data URL produced by the browser FileReader, e.g. "data:image/png;base64,....".
-    image: z
-      .string()
-      .regex(/^data:image\/(png|jpe?g|webp|gif);base64,/, "Upload an image file (PNG, JPG, WEBP or GIF).")
-      .max(4_500_000, "Image too large — keep it under 3 MB."),
+    media: z.string().max(11_200_000, "Media file is too large."),
+    mediaType: z.enum(["image", "video"]),
   })
   .strict();
 
-/** Editing: leaving out the image keeps the one already stored. */
-export const workshopUpdateSchema = workshopSchema.partial({ image: true });
+export const workshopSchema = workshopObjectSchema.superRefine((data, ctx) => {
+  validateMedia(data.media, data.mediaType, ctx);
+});
+
+/** Editing: leaving out both media fields keeps the one already stored. */
+export const workshopUpdateSchema = workshopObjectSchema
+  .partial({ media: true, mediaType: true })
+  .superRefine((data, ctx) => {
+    validateMedia(data.media, data.mediaType, ctx);
+  });
 
 export type WorkshopInput = z.infer<typeof workshopSchema>;

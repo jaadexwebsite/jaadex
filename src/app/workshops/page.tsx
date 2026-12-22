@@ -57,7 +57,8 @@ type CalendarWorkshop = {
   description: string;
   date: string | null;
   location: string;
-  image: string;
+  media: string;
+  mediaType: "image" | "video";
   completed: boolean;
   registration: { enabled: boolean; capacity: number | null; count: number };
 };
@@ -69,12 +70,11 @@ function CalendarWorkshopCard({ workshop }: { workshop: CalendarWorkshop }) {
   return (
     <article className="grid overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[#dce7ff] via-[#f5f8ff] to-[#ffe3cc] shadow-[0_1px_2px_rgb(7_7_79/0.04),0_8px_24px_-10px_rgb(7_7_79/0.14)] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="relative flex items-center justify-center p-5 md:p-6">
-        {/* Data-URL image: plain img (next/image does not accept data: URLs). Landscape 16:9 frame with a white border. */}
-        <img
-          src={workshop.image}
-          alt={workshop.title}
-          className="aspect-video w-full rounded-2xl border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]"
-        />
+        {workshop.mediaType === "video" ? (
+          <video src={workshop.media} controls muted playsInline preload="metadata" aria-label={`${workshop.title} video`} className="aspect-video w-full rounded-2xl border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]" />
+        ) : (
+          <img src={workshop.media} alt={workshop.title} className="aspect-video w-full rounded-2xl border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]" />
+        )}
         <span
           className={`absolute top-9 left-9 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold tracking-[0.4px] text-white ${
             workshop.completed ? "bg-[#34a334]" : "bg-royal"
@@ -117,25 +117,35 @@ export default async function WorkshopsPage() {
   return (
     <>
       {/* Hero */}
-      <section className="bg-hero-wash py-[72px] md:py-[96px]">
-        <Container className="mx-auto max-w-[820px] text-center">
-          <Eyebrow>✦ JaaDeX Workshops</Eyebrow>
-          <h1 className="mx-auto my-5 max-w-[760px] font-display text-5xl leading-[1.02] font-black tracking-[-2.5px] text-navy max-[400px]:text-[42px] md:text-[clamp(40px,5vw,62px)]">
-            Learn. Create. Experiment.
-          </h1>
-          <p className="mx-auto mb-[28px] max-w-[680px] text-[16px] leading-[1.75] text-[#4a5a85]">
-            JaaDeX workshops give students, teachers, creators, and aspiring
-            filmmakers hands-on experience with animation, storytelling,
-            and emerging creative technologies.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <ButtonLink href="#workshops">Explore Workshops ↗</ButtonLink>
-            <ButtonLink href="/contact" variant="light">Request a Workshop</ButtonLink>
+      <section className="relative flex h-[calc(100svh-106px)] flex-col justify-end overflow-hidden bg-navy md:h-[calc(100svh-114px)]">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          aria-hidden="true"
+          className="absolute inset-0 size-full object-cover"
+        >
+          <source src="/assets/workshop-video.mp4" type="video/mp4" />
+        </video>
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-navy/70 via-navy/15 to-transparent" />
+        <Container className="relative z-10 pb-8 md:pb-10">
+          <div className="max-w-[520px] rounded-[20px] border border-line bg-white p-5 shadow-soft md:p-6">
+            <Eyebrow>✦ JaaDeX Workshops</Eyebrow>
+            <h1 className="my-4 font-display text-[clamp(34px,5vw,48px)] leading-[1.02] font-black tracking-[-2px] text-navy">
+              Learn. Create. <span className="text-orange">Experiment.</span>
+            </h1>
+            <p className="mb-5 text-[14px] leading-[1.7] text-muted">
+              JaaDeX workshops give students, teachers, creators, and aspiring filmmakers hands-on experience with animation, storytelling, and emerging creative technologies.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <ButtonLink href="#workshops">Explore Workshops ↗</ButtonLink>
+              <ButtonLink href="/contact" variant="light">Request a Workshop</ButtonLink>
+            </div>
           </div>
         </Container>
       </section>
-
-    
 
       {/* Workshops list — first section after the hero */}
       <Section>

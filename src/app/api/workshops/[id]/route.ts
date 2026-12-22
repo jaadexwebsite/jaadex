@@ -18,7 +18,7 @@ function fail(code: string, message: string, status: number): NextResponse {
   return NextResponse.json({ success: false, error: { code, message } }, { status, headers: NO_STORE });
 }
 
-/** Admin-only edit: session token + CSRF double-submit. Keeps the stored image unless a new one is sent. */
+/** Admin-only edit: session token + CSRF double-submit. Keeps the stored media unless new media is sent. */
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const csrfError = await validateCsrf(request);
   if (csrfError) return fail("csrf_invalid", "Security check failed. Refresh and try again.", 403);
@@ -51,12 +51,15 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const updated = await WorkshopModel.findByIdAndUpdate(
       id,
       {
-        title: parsed.data.title,
-        description: parsed.data.description,
-        date: parsed.data.date,
-        time: parsed.data.time,
-        location: parsed.data.location,
-        ...(parsed.data.image ? { image: parsed.data.image } : {}),
+        $set: {
+          title: parsed.data.title,
+          description: parsed.data.description,
+          date: parsed.data.date,
+          time: parsed.data.time,
+          location: parsed.data.location,
+          ...(parsed.data.media ? { media: parsed.data.media, mediaType: parsed.data.mediaType } : {}),
+        },
+        ...(parsed.data.media ? { $unset: { image: 1 } } : {}),
       },
       { runValidators: true },
     )
