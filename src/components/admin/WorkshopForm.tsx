@@ -10,8 +10,10 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { Modal } from "@/components/admin/Modal";
 import type { WorkshopListItem } from "@/components/admin/WorkshopList";
 
-const MAX_IMAGE_BYTES = 3 * 1024 * 1024; // 3 MB source file ≈ 4 MB base64.
-const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 8 * 1024 * 1024;
+const MEDIA_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm"];
+type WorkshopMediaType = "image" | "video";
 const DESCRIPTION_MAX = 3000;
 
 const field =
@@ -29,10 +31,10 @@ function RequiredMark() {
 }
 
 /**
- * Add/edit workshop modal: image, title, description, date, location.
- * Submits JSON with the image as a data URL to the admin-protected /api/workshops
+ * Add/edit workshop modal: media, title, description, date, location.
+ * Submits JSON with the media as a data URL to the admin-protected /api/workshops
  * route, then refreshes the server-rendered list. Pass `workshop` to edit it;
- * choosing no new image keeps the current one. Closing with unsaved input asks first.
+ * choosing no new media keeps the current one. Closing with unsaved input asks first.
  */
 export function WorkshopForm({
   workshop,
@@ -45,14 +47,15 @@ export function WorkshopForm({
 }) {
   const router = useRouter();
   const id = useId();
-  const [preview, setPreview] = useState<string | null>(workshop?.image ?? null);
+  const [preview, setPreview] = useState<string | null>(workshop?.media ?? null);
+  const [previewType, setPreviewType] = useState<WorkshopMediaType>(workshop?.mediaType ?? "image");
   const [descriptionLength, setDescriptionLength] = useState(workshop?.description.length ?? 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const imageInput = useRef<HTMLInputElement>(null);
+  const mediaInput = useRef<HTMLInputElement>(null);
   const [isRefreshing, startRefresh] = useTransition();
   const saving = busy || isRefreshing;
 
@@ -63,34 +66,39 @@ export function WorkshopForm({
   }
 
   /** Shared by the file picker and drag-and-drop: the input stays the single source the form submits. */
-  function applyImageFile(input: HTMLInputElement) {
+  function applyMediaFile(input: HTMLInputElement) {
     const file = input.files?.[0];
     setError(null);
     if (!file) {
-      setPreview(workshop?.image ?? null);
+      setPreview(workshop?.media ?? null);
+      setPreviewType(workshop?.mediaType ?? "image");
       return;
     }
-    if (!IMAGE_TYPES.includes(file.type)) {
+    if (!MEDIA_TYPES.includes(file.type)) {
       input.value = "";
-      setPreview(workshop?.image ?? null);
-      setError("Please use a PNG, JPG, WEBP or GIF image.");
+      setPreview(workshop?.media ?? null);
+      setPreviewType(workshop?.mediaType ?? "image");
+      setError("Please choose a PNG, JPG, WEBP or GIF image, or an MP4 or WEBM video.");
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
+    const mediaType = file.type.startsWith("video/") ? "video" : "image";
+    if (file.size > (mediaType === "video" ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES)) {
       input.value = "";
-      setPreview(workshop?.image ?? null);
-      setError("Image is too large — please choose one under 3 MB.");
+      setPreview(workshop?.media ?? null);
+      setPreviewType(workshop?.mediaType ?? "image");
+      setError(mediaType === "video" ? "Video is too large — please choose one under 8 MB." : "Image is too large — please choose one under 3 MB.");
       return;
     }
+    setPreviewType(mediaType);
     const reader = new FileReader();
     reader.onload = () => setPreview(typeof reader.result === "string" ? reader.result : null);
     reader.readAsDataURL(file);
   }
 
-  function onDropImage(e: React.DragEvent<HTMLLabelElement>) {
+  function onDropMedia(e: React.DragEvent<HTMLLabelElement>) {
     e.preventDefault();
     setDragging(false);
-    const input = imageInput.current;
+    const input = mediaInput.current;
     if (saving || !input) return;
     const file = e.dataTransfer.files[0];
     if (!file) return;
@@ -99,27 +107,27 @@ export function WorkshopForm({
     transfer.items.add(file);
     input.files = transfer.files;
     setDirty(true);
-    applyImageFile(input);
+    applyMediaFile(input);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    const picked = data.get("image");
-    const image = picked instanceof File && picked.size > 0 ? picked : null;
-    if (!image && !workshop) {
-      setError("Please choose an image for the workshop.");
+    const picked = data.get("media");
+    const media = picked instanceof File && picked.size > 0 ? picked : null;
+    if (!media && !workshop) {
+      setError("Please choose an image or video for the workshop.");
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const dataUrl = image
+      const dataUrl = media
         ? await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(String(reader.result));
             reader.onerror = () => reject(new Error("read_failed"));
-            reader.readAsDataURL(image);
+            reader.readAsDataURL(media);
           })
         : null;
       const payload = {
@@ -128,7 +136,7 @@ export function WorkshopForm({
         date: String(data.get("date") ?? "").trim(),
         time: String(data.get("time") ?? "").trim(),
         location: String(data.get("location") ?? "").trim(),
-        ...(dataUrl ? { image: dataUrl } : {}),
+        ...(dataUrl ? { media: dataUrl, mediaType: media?.type.startsWith("video/") ? "video" : "image" } : {}),
       };
       const csrf = await getCsrfToken();
       const res = await authFetch(workshop ? `/api/workshops/${workshop.id}` : "/api/workshops", {
@@ -179,12 +187,12 @@ export function WorkshopForm({
             <div className="grid gap-6 p-6">
               <div className="grid gap-2">
                 <p className={label}>
-                  Image
-                  {/* An edit keeps the current image, so choosing one is only required when adding. */}
+                  Workshop media
+                  {/* An edit keeps the current media, so choosing one is only required when adding. */}
                   {!workshop && <RequiredMark />}
                 </p>
                 <label
-                  htmlFor={`${id}-image`}
+                  htmlFor={`${id}-media`}
                   onDragOver={(e) => {
                     e.preventDefault();
                     e.dataTransfer.dropEffect = saving ? "none" : "copy";
@@ -194,31 +202,35 @@ export function WorkshopForm({
                     // Ignore leaving into a child element (the preview image or caption).
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
                   }}
-                  onDrop={onDropImage}
+                  onDrop={onDropMedia}
                   className={`relative block cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed transition-colors hover:border-royal focus-within:border-royal focus-within:ring-4 focus-within:ring-royal/15 ${
                     dragging ? "border-royal bg-[#e9efff] ring-4 ring-royal/15" : "border-[#8d9bc4] bg-[#f5f8ff]"
                   }`}
                 >
                   <input
-                    ref={imageInput}
-                    id={`${id}-image`}
-                    name="image"
+                    ref={mediaInput}
+                    id={`${id}-media`}
+                    name="media"
                     type="file"
                     required={!workshop}
-                    accept={IMAGE_TYPES.join(",")}
-                    onChange={(e) => applyImageFile(e.currentTarget)}
+                    accept={MEDIA_TYPES.join(",")}
+                    onChange={(e) => applyMediaFile(e.currentTarget)}
                     className="sr-only"
                   />
                   {dragging && (
                     <span className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-royal/10 text-[14px] font-semibold text-royal">
-                      Drop the image here
+                      Drop the image or video here
                     </span>
                   )}
                   {preview ? (
                     <>
-                      <img src={preview} alt="Workshop image preview" className="h-52 w-full object-cover" />
+                      {previewType === "video" ? (
+                        <video src={preview} autoPlay loop muted playsInline preload="metadata" aria-hidden="true" className="h-52 w-full object-cover" />
+                      ) : (
+                        <img src={preview} alt="Workshop image preview" className="h-52 w-full object-cover" />
+                      )}
                       <span className="absolute right-3 bottom-3 rounded-lg bg-navy/85 px-3 py-1.5 text-[12px] font-semibold text-white">
-                        Change image
+                        Change media
                       </span>
                     </>
                   ) : (
@@ -226,8 +238,8 @@ export function WorkshopForm({
                       <span className="grid size-11 place-items-center rounded-xl bg-white text-royal shadow-soft">
                         <Icon name="image" size={22} />
                       </span>
-                      <span className="text-[14px] font-semibold text-navy">Drag and drop an image, or click to choose</span>
-                      <span className="text-[12px] text-muted">PNG, JPG, WEBP or GIF · up to 3 MB</span>
+                      <span className="text-[14px] font-semibold text-navy">Drag and drop an image or video, or click to choose</span>
+                      <span className="text-[12px] text-muted">PNG, JPG, WEBP or GIF up to 3 MB · MP4 or WEBM up to 8 MB</span>
                     </span>
                   )}
                 </label>

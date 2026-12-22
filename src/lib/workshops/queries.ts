@@ -5,9 +5,18 @@ import { isWorkshopUpcoming } from "@/lib/workshops/format";
 import { WORKSHOP_TITLE_COLLATION, WorkshopModel } from "@/models/Workshop";
 import { WorkshopRegistrationModel } from "@/models/WorkshopRegistration";
 
-const LIST_FIELDS = { title: 1, description: 1, date: 1, time: 1, location: 1, image: 1, registration: 1 };
+const LIST_FIELDS = { title: 1, description: 1, date: 1, time: 1, location: 1, media: 1, mediaType: 1, image: 1, registration: 1 };
 
 export const DUPLICATE_TITLE_MESSAGE = "A workshop with this title already exists. Please use a different title.";
+
+function workshopMediaFields(d: { media?: string; mediaType?: "image" | "video"; image?: string }) {
+  const media = d.media ?? d.image;
+  if (!media) throw new Error("Workshop media is missing.");
+  return {
+    media,
+    mediaType: d.mediaType ?? (media.startsWith("data:video/") ? "video" : "image"),
+  };
+}
 
 /** True if another workshop already uses this title. Pass `exceptId` when editing so a workshop can keep its own title. */
 export async function isWorkshopTitleTaken(title: string, exceptId?: string): Promise<boolean> {
@@ -21,7 +30,7 @@ export function isDuplicateKeyError(err: unknown): boolean {
   return typeof err === "object" && err !== null && "code" in err && (err as { code: number }).code === 11000;
 }
 
-/** Enquiry-form topics for upcoming workshops: undated first, then soonest first. Skips the images, so it stays cheap. */
+/** Enquiry-form topics for upcoming workshops: undated first, then soonest first. Skips media, so it stays cheap. */
 export async function listUpcomingWorkshopInterests(): Promise<string[]> {
   await connectToDatabase();
   const docs = await WorkshopModel.find({}).select({ title: 1, date: 1 }).sort({ date: 1 }).lean();
@@ -43,7 +52,7 @@ export async function getWorkshopById(id: string) {
     date: d.date ? new Date(d.date).toISOString() : null,
     time: d.time ?? "",
     location: d.location ?? "",
-    image: d.image,
+    ...workshopMediaFields(d),
     registration: {
       enabled: d.registration?.enabled ?? false,
       capacity: d.registration?.capacity ?? null,
@@ -89,7 +98,7 @@ export async function listWorkshops(limit = Infinity) {
     date: d.date ? new Date(d.date).toISOString() : null,
     time: d.time ?? "",
     location: d.location ?? "",
-    image: d.image,
+    ...workshopMediaFields(d),
     // Workshops saved before registration existed read as "closed, unlimited, none taken".
     registration: {
       enabled: d.registration?.enabled ?? false,

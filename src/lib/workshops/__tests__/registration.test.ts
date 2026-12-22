@@ -12,11 +12,37 @@ import { buildRegistrationsCsv, registrationsCsvFilename } from "../registration
 import { buildRegistrationConfirmationEmail, buildWorkshopUpdateEmail } from "../registration-email.ts";
 import { workshopEmailSchema } from "../workshop-email-validation.ts";
 import { MAX_ATTACHMENT_BYTES, checkAttachment, precheckAttachment, safeAttachmentName } from "../attachment-rules.ts";
+import { workshopSchema, workshopUpdateSchema } from "../validation.ts";
 
 const root = process.cwd();
 const src = (p: string): string => readFileSync(join(root, p), "utf8");
 
 const good = { name: "Priya Sharma", phone: "9876543210", email: " Priya@Example.com ", website: "" };
+
+describe("workshop media validation", () => {
+  const workshop = {
+    title: "Animation Workshop",
+    description: "A hands-on creative animation workshop.",
+    date: "",
+    time: "",
+    location: "",
+    media: "data:image/png;base64,AA==",
+    mediaType: "image",
+  };
+
+  it("accepts supported image and video uploads", () => {
+    assert.equal(workshopSchema.safeParse(workshop).success, true);
+    assert.equal(workshopSchema.safeParse({ ...workshop, media: "data:video/mp4;base64,AA==", mediaType: "video" }).success, true);
+    assert.equal(workshopSchema.safeParse({ ...workshop, media: "data:video/webm;base64,AA==", mediaType: "video" }).success, true);
+  });
+
+  it("rejects unsupported or mismatched media and incomplete updates", () => {
+    assert.equal(workshopSchema.safeParse({ ...workshop, mediaType: "video" }).success, false);
+    assert.equal(workshopSchema.safeParse({ ...workshop, media: "https://example.com/video.mp4" }).success, false);
+    assert.equal(workshopUpdateSchema.safeParse({ ...workshop, media: undefined, mediaType: undefined }).success, true);
+    assert.equal(workshopUpdateSchema.safeParse({ media: workshop.media }).success, false);
+  });
+});
 
 describe("workshop registration validation", () => {
   it("accepts a valid registration and normalises email", () => {

@@ -11,8 +11,10 @@ export interface WorkshopDoc extends Document {
   time: string;
   /** "" = location to be announced. */
   location: string;
-  /** Image stored as a data URL (uploaded file, capped at ~4 MB base64). */
-  image: string;
+  /** Media stored as a data URL. `image` remains for workshops created before media was added. */
+  media?: string;
+  mediaType?: "image" | "video";
+  image?: string;
   /** Admin-controlled sign-ups. capacity null = unlimited seats. */
   registration: { enabled: boolean; capacity: number | null };
   /** Confirmed seats taken. Only changed with atomic $inc (see registration-service). */
@@ -28,7 +30,9 @@ const WorkshopSchema = new Schema<WorkshopDoc>(
     date: { type: Date, default: null },
     time: { type: String, default: "", trim: true, maxlength: 60 },
     location: { type: String, default: "", trim: true, maxlength: 200 },
-    image: { type: String, required: true },
+    media: { type: String, required: false },
+    mediaType: { type: String, enum: ["image", "video"], required: false },
+    image: { type: String, required: false },
     registration: {
       enabled: { type: Boolean, default: false },
       capacity: { type: Number, default: null, min: 1 },
