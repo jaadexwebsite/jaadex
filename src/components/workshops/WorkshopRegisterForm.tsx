@@ -22,7 +22,23 @@ type Props = {
 export function WorkshopRegisterForm({ workshopId, user }: Props) {
   const router = useRouter();
   const id = useId();
-  const [form, setForm] = useState({ name: user.name, phone: "", email: user.email, website: "" });
+  const [form, setForm] = useState({
+    name: user.name,
+    age: "",
+    city: "",
+    phone: "",
+    email: user.email,
+    organisation: "",
+    currentStatus: "",
+    filmmakingExperience: "",
+    primaryCreativeInterest: "",
+    portfolioLink: "",
+    workshopGoals: "",
+    practicalAreas: "",
+    referral: "",
+    declaration: false,
+    website: "",
+  });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   // Learned on submit: the last seat went / admin closed registration ("closed"),
@@ -127,7 +143,35 @@ export function WorkshopRegisterForm({ workshopId, user }: Props) {
             aria-invalid={Boolean(fieldErrors.name)}
           />
         </Field>
-        <Field label="Phone number" htmlFor={`${id}-phone`} error={fieldErrors.phone?.[0]}>
+        <Field label="Age" htmlFor={`${id}-age`} error={fieldErrors.age?.[0]}>
+          <input
+            className={fieldClass}
+            id={`${id}-age`}
+            name="age"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={120}
+            required
+            value={form.age}
+            onChange={(e) => update("age", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.age)}
+          />
+        </Field>
+        <Field label="City / Location" htmlFor={`${id}-city`} error={fieldErrors.city?.[0]}>
+          <input
+            className={fieldClass}
+            id={`${id}-city`}
+            name="city"
+            autoComplete="address-level2"
+            required
+            maxLength={100}
+            value={form.city}
+            onChange={(e) => update("city", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.city)}
+          />
+        </Field>
+        <Field label="Mobile / WhatsApp" htmlFor={`${id}-phone`} error={fieldErrors.phone?.[0]}>
           <input
             className={fieldClass}
             id={`${id}-phone`}
@@ -143,7 +187,7 @@ export function WorkshopRegisterForm({ workshopId, user }: Props) {
             aria-invalid={Boolean(fieldErrors.phone)}
           />
         </Field>
-        <Field label="Email address" htmlFor={`${id}-email`} error={fieldErrors.email?.[0]} className="sm:col-span-2">
+        <Field label="Email address" htmlFor={`${id}-email`} error={fieldErrors.email?.[0]}>
           <input
             className={fieldClass}
             id={`${id}-email`}
@@ -157,6 +201,126 @@ export function WorkshopRegisterForm({ workshopId, user }: Props) {
             aria-invalid={Boolean(fieldErrors.email)}
           />
         </Field>
+        <Field label="Organisation / College" htmlFor={`${id}-organisation`} error={fieldErrors.organisation?.[0]}>
+          <input
+            className={fieldClass}
+            id={`${id}-organisation`}
+            name="organisation"
+            autoComplete="organization"
+            required
+            maxLength={120}
+            value={form.organisation}
+            onChange={(e) => update("organisation", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.organisation)}
+          />
+        </Field>
+        <Field label="Current Status" htmlFor={`${id}-currentStatus`} error={fieldErrors.currentStatus?.[0]}>
+          <input
+            className={fieldClass}
+            id={`${id}-currentStatus`}
+            name="currentStatus"
+            required
+            maxLength={100}
+            placeholder="e.g. Student, working professional"
+            value={form.currentStatus}
+            onChange={(e) => update("currentStatus", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.currentStatus)}
+          />
+        </Field>
+        <Field label="Filmmaking Experience" htmlFor={`${id}-filmmakingExperience`} error={fieldErrors.filmmakingExperience?.[0]} className="sm:col-span-2">
+          <textarea
+            className={fieldClass}
+            id={`${id}-filmmakingExperience`}
+            name="filmmakingExperience"
+            required
+            maxLength={500}
+            rows={3}
+            value={form.filmmakingExperience}
+            onChange={(e) => update("filmmakingExperience", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.filmmakingExperience)}
+          />
+        </Field>
+        <Field label="Primary Creative Interest" htmlFor={`${id}-primaryCreativeInterest`} error={fieldErrors.primaryCreativeInterest?.[0]}>
+          <input
+            className={fieldClass}
+            id={`${id}-primaryCreativeInterest`}
+            name="primaryCreativeInterest"
+            required
+            maxLength={200}
+            value={form.primaryCreativeInterest}
+            onChange={(e) => update("primaryCreativeInterest", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.primaryCreativeInterest)}
+          />
+        </Field>
+        <Field label="Portfolio Link" htmlFor={`${id}-portfolioLink`} error={fieldErrors.portfolioLink?.[0]} required={false}>
+          <input
+            className={fieldClass}
+            id={`${id}-portfolioLink`}
+            name="portfolioLink"
+            type="url"
+            maxLength={2048}
+            placeholder="https://"
+            value={form.portfolioLink}
+            onChange={(e) => update("portfolioLink", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.portfolioLink)}
+          />
+        </Field>
+        <Field label="Workshop Goals" htmlFor={`${id}-workshopGoals`} error={fieldErrors.workshopGoals?.[0]} className="sm:col-span-2">
+          <textarea
+            className={fieldClass}
+            id={`${id}-workshopGoals`}
+            name="workshopGoals"
+            required
+            maxLength={1000}
+            rows={3}
+            value={form.workshopGoals}
+            onChange={(e) => update("workshopGoals", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.workshopGoals)}
+          />
+        </Field>
+        <Field label="Practical Areas" htmlFor={`${id}-practicalAreas`} error={fieldErrors.practicalAreas?.[0]} className="sm:col-span-2">
+          <textarea
+            className={fieldClass}
+            id={`${id}-practicalAreas`}
+            name="practicalAreas"
+            required
+            maxLength={1000}
+            rows={3}
+            value={form.practicalAreas}
+            onChange={(e) => update("practicalAreas", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.practicalAreas)}
+          />
+        </Field>
+        <Field label="Referral" htmlFor={`${id}-referral`} error={fieldErrors.referral?.[0]} className="sm:col-span-2">
+          <input
+            className={fieldClass}
+            id={`${id}-referral`}
+            name="referral"
+            required
+            maxLength={200}
+            placeholder="How did you hear about us?"
+            value={form.referral}
+            onChange={(e) => update("referral", e.target.value)}
+            aria-invalid={Boolean(fieldErrors.referral)}
+          />
+        </Field>
+        <div className="sm:col-span-2">
+          <span className="text-xs font-black text-[#2b3b78]">Declaration</span>
+          <label htmlFor={`${id}-declaration`} className="mt-2 flex cursor-pointer items-start gap-2 text-[13px] leading-[1.5] text-[#2b3b78]">
+            <input
+              className="mt-0.5 size-4 shrink-0 accent-royal"
+              id={`${id}-declaration`}
+              name="declaration"
+              type="checkbox"
+              required
+              checked={form.declaration}
+              onChange={(e) => setForm((current) => ({ ...current, declaration: e.target.checked }))}
+              aria-invalid={Boolean(fieldErrors.declaration)}
+            />
+            I agree to receive workshop updates, reminders, and pre-session instructions via email/WhatsApp
+          </label>
+          {fieldErrors.declaration?.[0] && <p role="alert" className="mt-1 text-[12px] font-bold text-[#a3410a]">{fieldErrors.declaration[0]}</p>}
+        </div>
         {/* Honeypot: invisible to humans, catches bots. */}
         <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden opacity-0">
           <label htmlFor={`${id}-website`}>Website</label>
@@ -179,11 +343,11 @@ export function WorkshopRegisterForm({ workshopId, user }: Props) {
   );
 }
 
-function Field({ label, htmlFor, error, className = "", children }: { label: string; htmlFor: string; error?: string; className?: string; children: React.ReactNode }) {
+function Field({ label, htmlFor, error, className = "", required = true, children }: { label: string; htmlFor: string; error?: string; className?: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div className={`mb-5 grid content-start gap-1.5 ${className}`}>
       <label htmlFor={htmlFor} className="text-xs font-black text-[#2b3b78]">
-        {label} <span aria-hidden="true">*</span>
+        {label} {required && <span aria-hidden="true">*</span>}
       </label>
       {children}
       {error ? (

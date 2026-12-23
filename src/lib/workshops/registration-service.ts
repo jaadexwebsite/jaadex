@@ -122,8 +122,19 @@ export async function registerForWorkshop(workshopId: string, user: CurrentUser,
       workshopId,
       userId,
       name: input.name,
+      age: input.age,
+      city: input.city,
       phone: input.phone,
       email: input.email,
+      organisation: input.organisation,
+      currentStatus: input.currentStatus,
+      filmmakingExperience: input.filmmakingExperience,
+      primaryCreativeInterest: input.primaryCreativeInterest,
+      portfolioLink: input.portfolioLink,
+      workshopGoals: input.workshopGoals,
+      practicalAreas: input.practicalAreas,
+      referral: input.referral,
+      declaration: input.declaration,
       status: "confirmed",
       // The route sends the confirmation after responding; until then it is pending.
       confirmationEmail: { status: "pending", attempts: 0, lastAttemptAt: null, sentAt: null, lastError: null },
@@ -255,13 +266,41 @@ export async function updateRegistrationSettings(workshopId: string, settings: R
   };
 }
 
-const ROW_FIELDS = { name: 1, phone: 1, email: 1, createdAt: 1, confirmationEmail: 1 } as const;
+const ROW_FIELDS = {
+  name: 1,
+  age: 1,
+  city: 1,
+  phone: 1,
+  email: 1,
+  organisation: 1,
+  currentStatus: 1,
+  filmmakingExperience: 1,
+  primaryCreativeInterest: 1,
+  portfolioLink: 1,
+  workshopGoals: 1,
+  practicalAreas: 1,
+  referral: 1,
+  declaration: 1,
+  createdAt: 1,
+  confirmationEmail: 1,
+} as const;
 
 type RegistrationRowDoc = {
   _id: Types.ObjectId;
   name: string;
+  age?: number;
+  city?: string;
   phone: string;
   email: string;
+  organisation?: string;
+  currentStatus?: string;
+  filmmakingExperience?: string;
+  primaryCreativeInterest?: string;
+  portfolioLink?: string;
+  workshopGoals?: string;
+  practicalAreas?: string;
+  referral?: string;
+  declaration?: boolean;
   createdAt: Date;
   confirmationEmail?: { status?: ConfirmationEmailStatus; sentAt?: Date | null; lastError?: string | null; attempts?: number };
 };
@@ -270,8 +309,19 @@ function toRow(d: RegistrationRowDoc) {
   return {
     id: String(d._id),
     name: d.name,
+    age: d.age ?? null,
+    city: d.city ?? "",
     phone: d.phone,
     email: d.email,
+    organisation: d.organisation ?? "",
+    currentStatus: d.currentStatus ?? "",
+    filmmakingExperience: d.filmmakingExperience ?? "",
+    primaryCreativeInterest: d.primaryCreativeInterest ?? "",
+    portfolioLink: d.portfolioLink ?? "",
+    workshopGoals: d.workshopGoals ?? "",
+    practicalAreas: d.practicalAreas ?? "",
+    referral: d.referral ?? "",
+    declaration: d.declaration ?? null,
     createdAt: new Date(d.createdAt),
     // null = registered before email tracking existed.
     emailStatus: d.confirmationEmail?.status ?? null,

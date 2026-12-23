@@ -55,8 +55,19 @@ async function fetchSentEmails(workshopId: string): Promise<SentEmail[]> {
 type Registration = {
   id: string;
   name: string;
+  age: number | null;
+  city: string;
   phone: string;
   email: string;
+  organisation: string;
+  currentStatus: string;
+  filmmakingExperience: string;
+  primaryCreativeInterest: string;
+  portfolioLink: string;
+  workshopGoals: string;
+  practicalAreas: string;
+  referral: string;
+  declaration: boolean | null;
   createdAt: string;
   emailStatus: EmailStatus | null; // null = registered before email tracking existed
   emailSentAt: string | null;
@@ -651,6 +662,29 @@ export function WorkshopRegistrationsPanel({ workshop, onSaved }: { workshop: Wo
                     <a href={`tel:${r.phone}`} className="mt-0.5 block text-[13px] whitespace-nowrap text-[#4a5a85] hover:text-royal">
                       {r.phone}
                     </a>
+                    <details className="mt-2 max-w-[320px] text-[12px] text-[#4a5a85]">
+                      <summary className="cursor-pointer font-semibold text-royal">Form responses</summary>
+                      <dl className="mt-2 grid gap-1.5">
+                        {[
+                          ["Age", r.age === null ? "" : String(r.age)],
+                          ["City / Location", r.city],
+                          ["Organisation / College", r.organisation],
+                          ["Current Status", r.currentStatus],
+                          ["Filmmaking Experience", r.filmmakingExperience],
+                          ["Primary Creative Interest", r.primaryCreativeInterest],
+                          ["Portfolio Link", r.portfolioLink],
+                          ["Workshop Goals", r.workshopGoals],
+                          ["Practical Areas", r.practicalAreas],
+                          ["Referral", r.referral],
+                          ["Declaration", r.declaration === null ? "" : r.declaration ? "I agree to receive workshop updates, reminders, and pre-session instructions via email/WhatsApp" : "No"],
+                        ].map(([label, value]) => value && (
+                          <div key={label}>
+                            <dt className="font-semibold text-navy">{label}</dt>
+                            <dd className="break-words whitespace-pre-wrap">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
                   </td>
                   <td className="px-4 py-3.5 text-[13px] whitespace-nowrap text-[#2b3a63] tabular-nums">{fmt(r.createdAt)}</td>
                   <td className="px-4 py-3.5">
