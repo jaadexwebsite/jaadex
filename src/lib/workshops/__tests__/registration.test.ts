@@ -17,7 +17,23 @@ import { workshopSchema, workshopUpdateSchema } from "../validation.ts";
 const root = process.cwd();
 const src = (p: string): string => readFileSync(join(root, p), "utf8");
 
-const good = { name: "Priya Sharma", phone: "9876543210", email: " Priya@Example.com ", website: "" };
+const good = {
+  name: "Priya Sharma",
+  age: "24",
+  city: "Hyderabad",
+  phone: "9876543210",
+  email: " Priya@Example.com ",
+  organisation: "JaaDeX College",
+  currentStatus: "Student",
+  filmmakingExperience: "Short film project",
+  primaryCreativeInterest: "Storytelling",
+  portfolioLink: "https://example.com/portfolio",
+  workshopGoals: "Learn AI filmmaking",
+  practicalAreas: "Editing and visual effects",
+  referral: "Social media",
+  declaration: true,
+  website: "",
+};
 
 describe("workshop media validation", () => {
   const workshop = {
@@ -50,6 +66,7 @@ describe("workshop registration validation", () => {
     assert.equal(parsed.success, true);
     assert.equal(parsed.data?.phone, "9876543210");
     assert.equal(parsed.data?.email, "priya@example.com");
+    assert.equal(parsed.data?.age, 24);
   });
 
   it("rejects bad input", () => {
@@ -62,6 +79,10 @@ describe("workshop registration validation", () => {
     assert.equal(registrationSchema.safeParse({ ...good, phone: "98765432100" }).success, false);
     assert.equal(registrationSchema.safeParse({ ...good, email: "not-an-email" }).success, false);
     assert.equal(registrationSchema.safeParse({ ...good, phone: undefined }).success, false);
+    assert.equal(registrationSchema.safeParse({ ...good, age: "0" }).success, false);
+    assert.equal(registrationSchema.safeParse({ ...good, age: "121" }).success, false);
+    assert.equal(registrationSchema.safeParse({ ...good, portfolioLink: "javascript:alert(1)" }).success, false);
+    assert.equal(registrationSchema.safeParse({ ...good, declaration: false }).success, false);
   });
 
   it("rejects a filled honeypot and unknown fields", () => {
@@ -82,25 +103,80 @@ describe("workshop registration validation", () => {
 
 describe("workshop registration CSV", () => {
   const createdAt = new Date("2026-11-11T10:00:00.000Z");
+  const emptyResponses = {
+    age: null,
+    city: "",
+    organisation: "",
+    currentStatus: "",
+    filmmakingExperience: "",
+    primaryCreativeInterest: "",
+    portfolioLink: "",
+    workshopGoals: "",
+    practicalAreas: "",
+    referral: "",
+    declaration: null,
+  };
 
   it("adds a BOM, a header and quoted cells", () => {
     const csv = buildRegistrationsCsv([
-      { name: 'Ravi "RK" Kumar', phone: "+919876543210", email: "ravi@example.com", createdAt, emailStatus: "sent" },
-      { name: "Old Row", phone: "9876543210", email: "old@example.com", createdAt, emailStatus: null },
+      {
+        name: 'Ravi "RK" Kumar',
+        age: 24,
+        city: "Hyderabad",
+        phone: "+919876543210",
+        email: "ravi@example.com",
+        organisation: "JaaDeX College",
+        currentStatus: "Student",
+        filmmakingExperience: "Short film project",
+        primaryCreativeInterest: "Storytelling",
+        portfolioLink: "https://example.com/portfolio",
+        workshopGoals: "Learn AI filmmaking",
+        practicalAreas: "Editing and visual effects",
+        referral: "Social media",
+        declaration: true,
+        createdAt,
+        emailStatus: "sent",
+      },
+      {
+        name: "Old Row",
+        age: null,
+        city: "",
+        phone: "9876543210",
+        email: "old@example.com",
+        organisation: "",
+        currentStatus: "",
+        filmmakingExperience: "",
+        primaryCreativeInterest: "",
+        portfolioLink: "",
+        workshopGoals: "",
+        practicalAreas: "",
+        referral: "",
+        declaration: null,
+        createdAt,
+        emailStatus: null,
+      },
     ]);
     assert.ok(csv.startsWith("﻿"));
     const [header, row, oldRow] = csv.slice(1).split("\r\n");
-    assert.equal(header, '"Name","Phone","Email","Registered at (UTC)","Confirmation email"');
-    assert.equal(row, '"Ravi ""RK"" Kumar","+919876543210","ravi@example.com","2026-11-11T10:00:00.000Z","sent"');
+    assert.equal(
+      header,
+      '"Full Name","Age","City / Location","Mobile / WhatsApp","Email","Organisation / College","Current Status","Filmmaking Experience","Primary Creative Interest","Portfolio Link","Workshop Goals","Practical Areas","Referral","Declaration","Registered at (UTC)","Confirmation email"',
+    );
+    assert.equal(
+      row,
+      '"Ravi ""RK"" Kumar","24","Hyderabad","+919876543210","ravi@example.com","JaaDeX College","Student","Short film project","Storytelling","https://example.com/portfolio","Learn AI filmmaking","Editing and visual effects","Social media","I agree to receive workshop updates, reminders, and pre-session instructions via email/WhatsApp","2026-11-11T10:00:00.000Z","sent"',
+    );
     assert.match(oldRow, /,"not sent"$/);
   });
 
   it("neutralises spreadsheet formulas", () => {
-    const csv = buildRegistrationsCsv([{ name: "=HYPERLINK(\"http://evil\")", phone: "9876543210", email: "@x.com", createdAt, emailStatus: "failed" }]);
+    const csv = buildRegistrationsCsv([{ ...emptyResponses, name: "=HYPERLINK(\"http://evil\")", phone: "9876543210", email: "@x.com", createdAt, emailStatus: "failed" }]);
     assert.match(csv, /"'=HYPERLINK/);
     assert.match(csv, /"'@x\.com"/);
     assert.match(csv, /"9876543210"/);
-    assert.match(buildRegistrationsCsv([{ name: "-1+1", phone: "+1", email: "a@b.c", createdAt, emailStatus: "skipped" }]), /"'-1\+1","\+1"/);
+    const numberCsv = buildRegistrationsCsv([{ ...emptyResponses, name: "-1+1", phone: "+1", email: "a@b.c", createdAt, emailStatus: "skipped" }]);
+    assert.match(numberCsv, /"'-1\+1",""/);
+    assert.match(numberCsv, /,"\+1",/);
   });
 
   it("builds a header-safe filename", () => {

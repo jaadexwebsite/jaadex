@@ -20,8 +20,19 @@ export interface WorkshopRegistrationDoc extends Document {
   workshopId: Types.ObjectId;
   userId: Types.ObjectId;
   name: string;
+  age?: number;
+  city?: string;
   phone: string;
   email: string;
+  organisation?: string;
+  currentStatus?: string;
+  filmmakingExperience?: string;
+  primaryCreativeInterest?: string;
+  portfolioLink?: string;
+  workshopGoals?: string;
+  practicalAreas?: string;
+  referral?: string;
+  declaration?: boolean;
   status: WorkshopRegistrationStatus;
   confirmationEmail?: ConfirmationEmail;
   createdAt: Date;
@@ -33,8 +44,19 @@ const WorkshopRegistrationSchema = new Schema<WorkshopRegistrationDoc>(
     workshopId: { type: Schema.Types.ObjectId, ref: "Workshop", required: true },
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     name: { type: String, required: true, trim: true, maxlength: 80 },
+    age: { type: Number, required: true, min: 1, max: 120 },
+    city: { type: String, required: true, trim: true, maxlength: 100 },
     phone: { type: String, required: true, trim: true, maxlength: 16 },
     email: { type: String, required: true, lowercase: true, trim: true, maxlength: 254 },
+    organisation: { type: String, required: true, trim: true, maxlength: 120 },
+    currentStatus: { type: String, required: true, trim: true, maxlength: 100 },
+    filmmakingExperience: { type: String, required: true, trim: true, maxlength: 500 },
+    primaryCreativeInterest: { type: String, required: true, trim: true, maxlength: 200 },
+    portfolioLink: { type: String, trim: true, maxlength: 2048, default: "" },
+    workshopGoals: { type: String, required: true, trim: true, maxlength: 1000 },
+    practicalAreas: { type: String, required: true, trim: true, maxlength: 1000 },
+    referral: { type: String, required: true, trim: true, maxlength: 200 },
+    declaration: { type: Boolean, required: true },
     status: { type: String, enum: ["confirmed"], required: true, default: "confirmed" },
     confirmationEmail: {
       status: { type: String, enum: ["pending", "sent", "failed", "skipped"] },

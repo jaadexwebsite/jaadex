@@ -2,8 +2,19 @@
 
 export type RegistrationCsvRow = {
   name: string;
+  age: number | null;
+  city: string;
   phone: string;
   email: string;
+  organisation: string;
+  currentStatus: string;
+  filmmakingExperience: string;
+  primaryCreativeInterest: string;
+  portfolioLink: string;
+  workshopGoals: string;
+  practicalAreas: string;
+  referral: string;
+  declaration: boolean | null;
   createdAt: Date;
   /** null = registered before email tracking existed. */
   emailStatus: "pending" | "sent" | "failed" | "skipped" | null;
@@ -23,9 +34,43 @@ export function cell(value: string): string {
 
 /** BOM so Excel opens UTF-8 names correctly; CRLF line endings per RFC 4180. */
 export function buildRegistrationsCsv(rows: readonly RegistrationCsvRow[]): string {
-  const header = ["Name", "Phone", "Email", "Registered at (UTC)", "Confirmation email"].map(cell).join(",");
+  const header = [
+    "Full Name",
+    "Age",
+    "City / Location",
+    "Mobile / WhatsApp",
+    "Email",
+    "Organisation / College",
+    "Current Status",
+    "Filmmaking Experience",
+    "Primary Creative Interest",
+    "Portfolio Link",
+    "Workshop Goals",
+    "Practical Areas",
+    "Referral",
+    "Declaration",
+    "Registered at (UTC)",
+    "Confirmation email",
+  ].map(cell).join(",");
   const lines = rows.map((r) =>
-    [r.name, r.phone, r.email, r.createdAt.toISOString(), r.emailStatus ? EMAIL_STATUS_LABEL[r.emailStatus] : "not sent"].map(cell).join(","),
+    [
+      r.name,
+      r.age === null ? "" : String(r.age),
+      r.city,
+      r.phone,
+      r.email,
+      r.organisation,
+      r.currentStatus,
+      r.filmmakingExperience,
+      r.primaryCreativeInterest,
+      r.portfolioLink,
+      r.workshopGoals,
+      r.practicalAreas,
+      r.referral,
+      r.declaration === null ? "" : r.declaration ? "I agree to receive workshop updates, reminders, and pre-session instructions via email/WhatsApp" : "No",
+      r.createdAt.toISOString(),
+      r.emailStatus ? EMAIL_STATUS_LABEL[r.emailStatus] : "not sent",
+    ].map(cell).join(","),
   );
   return `﻿${[header, ...lines].join("\r\n")}\r\n`;
 }

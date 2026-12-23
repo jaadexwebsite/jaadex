@@ -4,9 +4,35 @@ import { z } from "zod";
 export const registrationSchema = z
   .object({
     name: z.string().trim().min(2, "Enter your name.").max(80, "Keep your name under 80 characters."),
+    age: z
+      .string()
+      .regex(/^(?:[1-9]|[1-9][0-9]|1[01][0-9]|120)$/, "Enter an age between 1 and 120.")
+      .transform(Number),
+    city: z.string().trim().min(2, "Enter your city or location.").max(100, "Keep your location under 100 characters."),
     // Exactly 10 digits, no country code or separators.
     phone: z.string().trim().regex(/^[0-9]{10}$/, "Enter a 10-digit phone number."),
     email: z.string().trim().toLowerCase().min(3, "Enter a valid email address.").max(254).email("Enter a valid email address."),
+    organisation: z.string().trim().min(2, "Enter your organisation or college.").max(120, "Keep this under 120 characters."),
+    currentStatus: z.string().trim().min(2, "Enter your current status.").max(100, "Keep this under 100 characters."),
+    filmmakingExperience: z.string().trim().min(2, "Tell us about your filmmaking experience.").max(500, "Keep this under 500 characters."),
+    primaryCreativeInterest: z.string().trim().min(2, "Enter your primary creative interest.").max(200, "Keep this under 200 characters."),
+    portfolioLink: z
+      .string()
+      .trim()
+      .max(2048, "Keep your portfolio link under 2048 characters.")
+      .refine((value) => {
+        if (!value) return true;
+        try {
+          const url = new URL(value);
+          return url.protocol === "http:" || url.protocol === "https:";
+        } catch {
+          return false;
+        }
+      }, "Enter a valid link starting with http:// or https://."),
+    workshopGoals: z.string().trim().min(2, "Tell us what you hope to learn.").max(1000, "Keep this under 1000 characters."),
+    practicalAreas: z.string().trim().min(2, "Enter the practical areas you are interested in.").max(1000, "Keep this under 1000 characters."),
+    referral: z.string().trim().min(2, "Tell us how you heard about the workshop.").max(200, "Keep this under 200 characters."),
+    declaration: z.literal(true, "Please confirm consent to continue."),
     // Honeypot: real users leave it empty; bots fill it. Must stay empty.
     website: z.string().max(0, "Invalid submission.").optional().default(""),
   })
