@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { ClosingCard } from "@/components/ClosingCard";
 import { Container } from "@/components/Container";
 import { Eyebrow } from "@/components/Eyebrow";
 import Image from "next/image";
-import { workshopInterest } from "@/lib/contact/validation";
+import { RegistrationNotice } from "@/components/workshops/RegistrationNotice";
+import { WorkshopRegisterForm } from "@/components/workshops/WorkshopRegisterForm";
 import { isWorkshopUpcoming, workshopWhenWhere } from "@/lib/workshops/format";
-import { listWorkshops } from "@/lib/workshops/queries";
-import { WorkshopRegisterButton } from "@/components/workshops/WorkshopRegisterButton";
+import { getWorkshopByTitle } from "@/lib/workshops/queries";
+import { registeredWorkshopIds } from "@/lib/workshops/registration-service";
+import { getCurrentUser } from "@/lib/user/session";
 
 export const dynamic = "force-dynamic";
 
@@ -51,69 +54,21 @@ const amaravatiGlimpses = [
 
 export const metadata: Metadata = { title: "Workshops", description: "JaaDeX workshops — animation, storytelling, AI filmmaking, creative technology, and industry programs for students, teachers, and creators." };
 
-type CalendarWorkshop = {
-  id: string;
-  title: string;
-  description: string;
-  date: string | null;
-  location: string;
-  media: string;
-  mediaType: "image" | "video";
-  completed: boolean;
-  registration: { enabled: boolean; capacity: number | null; count: number };
-};
-
-/* eslint-disable @next/next/no-img-element */
-function CalendarWorkshopCard({ workshop }: { workshop: CalendarWorkshop }) {
-  const { registration } = workshop;
-  const registrationOpen = !workshop.completed && registration.enabled;
-  return (
-    <article className="grid overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[#dce7ff] via-[#f5f8ff] to-[#ffe3cc] shadow-[0_1px_2px_rgb(7_7_79/0.04),0_8px_24px_-10px_rgb(7_7_79/0.14)] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="relative flex items-center justify-center p-5 md:p-6">
-        {workshop.mediaType === "video" ? (
-          <video src={workshop.media} autoPlay loop muted playsInline preload="metadata" aria-hidden="true" className="aspect-video w-full rounded-2xl border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]" />
-        ) : (
-          <img src={workshop.media} alt={workshop.title} className="aspect-video w-full rounded-2xl border-4 border-white object-cover shadow-[0_4px_12px_-4px_rgb(7_7_79/0.25)]" />
-        )}
-        <span
-          className={`absolute top-9 left-9 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold tracking-[0.4px] text-white ${
-            workshop.completed ? "bg-[#34a334]" : "bg-royal"
-          }`}
-        >
-          <span className="size-1.5 rounded-full bg-white" aria-hidden="true" /> {workshop.completed ? "Completed" : "Upcoming"}
-        </span>
-      </div>
-      <div className="flex flex-col justify-center bg-gradient-to-br from-[#dce7ff] via-[#f5f8ff] to-[#ffe3cc] p-6 md:p-8">
-        <h3 className="font-display text-[22px] leading-[1.2] font-black tracking-[-0.5px] text-navy md:text-[24px]">{workshop.title}</h3>
-        <p className="mt-2 text-[13px] font-bold text-royal">{workshopWhenWhere(workshop.date, workshop.location)}</p>
-        <p className="mt-3 line-clamp-3 text-[14px] leading-[1.7] text-muted">{workshop.description}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          {registrationOpen && <WorkshopRegisterButton workshopId={workshop.id} />}
-          {/* Upcoming workshops are enquiry topics, so preselect this one on the form. */}
-          <ButtonLink href={workshop.completed ? "/contact" : `/contact?interest=${encodeURIComponent(workshopInterest(workshop.title))}`} variant={registrationOpen ? "light" : "dark"}>Ask about this workshop ↗</ButtonLink>
-        </div>
-      </div>
-    </article>
-  );
-}
-/* eslint-enable @next/next/no-img-element */
-
-async function loadCalendarWorkshops(): Promise<CalendarWorkshop[]> {
-  try {
-    const workshops = await listWorkshops(12);
-    return workshops.map((w) => ({
-      ...w,
-      completed: !isWorkshopUpcoming(w.date),
-    }));
-  } catch {
-    // DB down / not configured — section degrades to the static fallback card.
-    return [];
-  }
-}
+const REGISTRATION_WORKSHOP_TITLE = "AI Hybrid Filmmaking Workshop";
+const REGISTRATION_WORKSHOP_RECORD_TITLE = "AI Filmmaking – Coming Soon";
 
 export default async function WorkshopsPage() {
-  const calendarWorkshops = await loadCalendarWorkshops();
-  const listedCount = calendarWorkshops.length;
+  const [workshop, user] = await Promise.all([
+    getWorkshopByTitle(REGISTRATION_WORKSHOP_RECORD_TITLE),
+    getCurrentUser().catch(() => null),
+  ]);
+  const completed = workshop ? !isWorkshopUpcoming(workshop.date) : false;
+  const alreadyRegistered = workshop && user
+    ? (await registeredWorkshopIds(user).catch(() => new Set<string>())).has(workshop.id)
+    : false;
+  const registrationOpen = Boolean(workshop && !completed && workshop.registration.enabled);
+  const full = Boolean(workshop && workshop.registration.capacity !== null && workshop.registration.count >= workshop.registration.capacity);
+  const loginUrl = `/login?next=${encodeURIComponent("/workshops#register")}`;
   return (
     <>
       {/* Hero */}
@@ -140,38 +95,57 @@ export default async function WorkshopsPage() {
               A hands-on program combining AI storytelling and visual creation with professional on-set filmmaking—turning AI ideas into real cinematic experiences.
             </p>
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href="#workshops">Explore Workshops ↗</ButtonLink>
+              <ButtonLink href="#register">Register Now ↗</ButtonLink>
               <ButtonLink href="/contact" variant="light">Request a Workshop</ButtonLink>
             </div>
           </div>
         </Container>
       </section>
 
-      {/* Workshops list — first section after the hero */}
+      {/* Registration — first section after the hero */}
       <Section>
         <Container>
-          <div id="workshops" className="scroll-mt-24">
+          <div id="register" className="mx-auto max-w-[820px] scroll-mt-24">
             <SectionHeading
-              eyebrow="Workshops"
-              title="Currently on the calendar."
-              description={
-                `${listedCount} program${listedCount === 1 ? "" : "s"} listed right now — more will appear here as they are announced.`
-              }
+              eyebrow="Workshop Registration"
+              title={`Register for the ${REGISTRATION_WORKSHOP_TITLE}`}
+              description={workshop ? `${workshopWhenWhere(workshop.date, workshop.location)}${workshop.time ? ` · ${workshop.time}` : ""}` : "Registration details will be available here soon."}
             />
-          </div>
-          <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-5">
-            {calendarWorkshops.map((workshop) => (
-              <CalendarWorkshopCard key={workshop.id} workshop={workshop} />
-            ))}
-            {calendarWorkshops.length === 0 && (
-              <article className="relative flex flex-col overflow-hidden rounded-[25px] border border-dashed border-line bg-paper/60">
-                <div className="relative grid h-52 place-items-center overflow-hidden bg-[#eef3ff] text-[40px]" aria-hidden="true">✦</div>
-                <div className="p-6 text-center md:p-8">
-                  <h3 className="font-display text-[17px] font-bold text-navy">More workshops coming soon</h3>
-                  <p className="mx-auto mt-2 max-w-[420px] text-[13px] leading-[1.7] text-muted">New programs for students, teachers, and creators will be announced here.</p>
+            <div className="rounded-[25px] border border-line bg-white p-6 shadow-[0_12px_30px_rgb(20_60_160/0.08)] md:p-10">
+              {!workshop ? (
+                <RegistrationNotice title="Registration is not available right now">
+                  Please contact us to ask about the AI Hybrid Filmmaking Workshop.
+                </RegistrationNotice>
+              ) : alreadyRegistered ? (
+                <RegistrationNotice title="You're already registered">
+                  You already have a seat for this workshop. We&apos;ll contact you at the email or phone number you registered with.
+                </RegistrationNotice>
+              ) : completed ? (
+                <RegistrationNotice title="This workshop has already taken place">
+                  Browse our other workshops to see what is coming up next.
+                </RegistrationNotice>
+              ) : !registrationOpen ? (
+                <RegistrationNotice title="Registration is not open yet">
+                  Registration for this workshop is currently closed. Contact us and we’ll let you know when seats open.
+                </RegistrationNotice>
+              ) : full ? (
+                <RegistrationNotice title="Registrations closed">
+                  All seats for this workshop have been filled. Thank you for your interest!
+                </RegistrationNotice>
+              ) : user ? (
+                <WorkshopRegisterForm workshopId={workshop.id} user={{ name: user.name, email: user.email }} />
+              ) : (
+                <div className="grid justify-items-start gap-4">
+                  <p className="text-[14px] leading-[1.6] text-muted">Log in to your JaaDeX account to reserve your seat.</p>
+                  <Link
+                    href={loginUrl}
+                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-orange px-6 py-[13px] text-center font-black text-white shadow-pop-orange transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none"
+                  >
+                    Log in to register ↗
+                  </Link>
                 </div>
-              </article>
-            )}
+              )}
+            </div>
           </div>
         </Container>
       </Section>
