@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { ClosingCard } from "@/components/ClosingCard";
 import { Container } from "@/components/Container";
 import { Eyebrow } from "@/components/Eyebrow";
 import Image from "next/image";
 import { RegistrationNotice } from "@/components/workshops/RegistrationNotice";
-import { WorkshopRegisterForm } from "@/components/workshops/WorkshopRegisterForm";
+import { WorkshopRegistrationPicker } from "@/components/workshops/WorkshopRegistrationPicker";
 import { isWorkshopUpcoming, workshopWhenWhere } from "@/lib/workshops/format";
-import { getWorkshopByTitle } from "@/lib/workshops/queries";
+import { listWorkshopsForRegistration } from "@/lib/workshops/queries";
 import { registeredWorkshopIds } from "@/lib/workshops/registration-service";
 import { getCurrentUser } from "@/lib/user/session";
 
@@ -54,20 +53,21 @@ const amaravatiGlimpses = [
 
 export const metadata: Metadata = { title: "Workshops", description: "JaaDeX workshops — animation, storytelling, AI filmmaking, creative technology, and industry programs for students, teachers, and creators." };
 
-const REGISTRATION_WORKSHOP_TITLE = "AI Hybrid Filmmaking Workshop";
-const REGISTRATION_WORKSHOP_RECORD_TITLE = "AI Filmmaking – Coming Soon";
-
 export default async function WorkshopsPage() {
-  const [workshop, user] = await Promise.all([
-    getWorkshopByTitle(REGISTRATION_WORKSHOP_RECORD_TITLE),
+  const [workshops, user] = await Promise.all([
+    listWorkshopsForRegistration(),
     getCurrentUser().catch(() => null),
   ]);
-  const completed = workshop ? !isWorkshopUpcoming(workshop.date) : false;
-  const alreadyRegistered = workshop && user
-    ? (await registeredWorkshopIds(user).catch(() => new Set<string>())).has(workshop.id)
-    : false;
-  const registrationOpen = Boolean(workshop && !completed && workshop.registration.enabled);
-  const full = Boolean(workshop && workshop.registration.capacity !== null && workshop.registration.count >= workshop.registration.capacity);
+  const upcomingWorkshops = workshops.filter((workshop) => isWorkshopUpcoming(workshop.date));
+  const openWorkshops = upcomingWorkshops.filter((workshop) => {
+    const { registration } = workshop;
+    return registration.enabled && (registration.capacity === null || registration.count < registration.capacity);
+  });
+  const registrationOptions = openWorkshops.map(({ id, title, date, time, location }) => ({ id, title, date, time, location }));
+  const statusWorkshop = upcomingWorkshops.find((workshop) => workshop.registration.enabled) ?? upcomingWorkshops[0] ?? workshops[0] ?? null;
+  const alreadyRegisteredIds = user && openWorkshops.length
+    ? [...(await registeredWorkshopIds(user).catch(() => new Set<string>()))]
+    : [];
   const loginUrl = `/login?next=${encodeURIComponent("/workshops#register")}`;
   return (
     <>
@@ -108,42 +108,41 @@ export default async function WorkshopsPage() {
           <div id="register" className="mx-auto max-w-[820px] scroll-mt-24">
             <SectionHeading
               eyebrow="Workshop Registration"
-              title={`Register for the ${REGISTRATION_WORKSHOP_TITLE}`}
-              description={workshop ? `${workshopWhenWhere(workshop.date, workshop.location)}${workshop.time ? ` · ${workshop.time}` : ""}` : "Registration details will be available here soon."}
+              title="Register for workshop"
+              description={
+                openWorkshops.length === 1
+                  ? `${workshopWhenWhere(openWorkshops[0].date, openWorkshops[0].location)}${openWorkshops[0].time ? ` · ${openWorkshops[0].time}` : ""}`
+                  : openWorkshops.length > 1
+                    ? "Choose a workshop with registration currently open."
+                    : statusWorkshop
+                      ? `${workshopWhenWhere(statusWorkshop.date, statusWorkshop.location)}${statusWorkshop.time ? ` · ${statusWorkshop.time}` : ""}`
+                      : "Registration details will be available here soon."
+              }
             />
             <div className="rounded-[25px] border border-line bg-white p-6 shadow-[0_12px_30px_rgb(20_60_160/0.08)] md:p-10">
-              {!workshop ? (
+              {openWorkshops.length > 0 ? (
+                <WorkshopRegistrationPicker
+                  workshops={registrationOptions}
+                  user={user ? { name: user.name, email: user.email } : null}
+                  alreadyRegisteredIds={alreadyRegisteredIds}
+                  loginUrl={loginUrl}
+                />
+              ) : !statusWorkshop ? (
                 <RegistrationNotice title="Registration is not available right now">
-                  Please contact us to ask about the AI Hybrid Filmmaking Workshop.
+                  Please contact us to ask about upcoming workshops.
                 </RegistrationNotice>
-              ) : alreadyRegistered ? (
-                <RegistrationNotice title="You're already registered">
-                  You already have a seat for this workshop. We&apos;ll contact you at the email or phone number you registered with.
-                </RegistrationNotice>
-              ) : completed ? (
+              ) : !isWorkshopUpcoming(statusWorkshop.date) ? (
                 <RegistrationNotice title="This workshop has already taken place">
                   Browse our other workshops to see what is coming up next.
                 </RegistrationNotice>
-              ) : !registrationOpen ? (
+              ) : !statusWorkshop.registration.enabled ? (
                 <RegistrationNotice title="Registration is not open yet">
                   Registration for this workshop is currently closed. Contact us and we’ll let you know when seats open.
                 </RegistrationNotice>
-              ) : full ? (
+              ) : (
                 <RegistrationNotice title="Registrations closed">
                   All seats for this workshop have been filled. Thank you for your interest!
                 </RegistrationNotice>
-              ) : user ? (
-                <WorkshopRegisterForm workshopId={workshop.id} user={{ name: user.name, email: user.email }} />
-              ) : (
-                <div className="grid justify-items-start gap-4">
-                  <p className="text-[14px] leading-[1.6] text-muted">Log in to your JaaDeX account to reserve your seat.</p>
-                  <Link
-                    href={loginUrl}
-                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-orange px-6 py-[13px] text-center font-black text-white shadow-pop-orange transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none"
-                  >
-                    Log in to register ↗
-                  </Link>
-                </div>
               )}
             </div>
           </div>
