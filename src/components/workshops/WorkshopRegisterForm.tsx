@@ -16,7 +16,7 @@ type Props = {
 };
 
 /**
- * Registration form on the workshop's register page. Validates with the same zod schema as the API,
+ * Registration form on the workshops page. Validates with the same zod schema as the API,
  * then the server validates again as the authority.
  */
 export function WorkshopRegisterForm({ workshopId, user }: Props) {
@@ -74,8 +74,8 @@ export function WorkshopRegisterForm({ workshopId, user }: Props) {
         error?: { code?: string; message?: string; fields?: Record<string, string[]> };
       };
       if (res.status === 401) {
-        // Session expired since the page loaded: log in again, then come back here.
-        router.push(`/login?next=${encodeURIComponent(`/workshops/${workshopId}/register`)}`);
+        // Session expired since the page loaded: log in again, then return to registration.
+        router.push(`/login?next=${encodeURIComponent("/workshops#register")}`);
         return;
       }
       if (data?.error?.code === "registration_full" || data?.error?.code === "registration_closed") {

@@ -39,10 +39,10 @@ export async function listUpcomingWorkshopInterests(): Promise<string[]> {
   return [...new Set(upcoming.map((d) => workshopInterest(d.title)))];
 }
 
-/** One workshop for its register page, or null if it does not exist. Same shape as listWorkshops items. */
-export async function getWorkshopById(id: string) {
+/** One workshop matched by its unique, case-insensitive title, or null if it does not exist. */
+export async function getWorkshopByTitle(title: string) {
   await connectToDatabase();
-  const d = await WorkshopModel.findById(id).select(LIST_FIELDS).lean();
+  const d = await WorkshopModel.findOne({ title }).collation(WORKSHOP_TITLE_COLLATION).select(LIST_FIELDS).lean();
   if (!d) return null;
   const count = await WorkshopRegistrationModel.countDocuments({ workshopId: d._id });
   return {

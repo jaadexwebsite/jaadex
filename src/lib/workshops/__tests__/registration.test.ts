@@ -420,9 +420,10 @@ describe("workshop registration authorization", () => {
     assert.match(userRoute, /contact_already_registered/);
     const form = src("src/components/workshops/WorkshopRegisterForm.tsx");
     assert.match(form, /"already_registered"/);
-    const registerPage = src("src/app/workshops/[id]/register/page.tsx");
-    assert.match(registerPage, /registeredWorkshopIds\(user\)/);
-    assert.match(registerPage, /alreadyRegistered \?/);
+    const workshopsPage = src("src/app/workshops/page.tsx");
+    assert.match(workshopsPage, /registeredWorkshopIds\(user\)/);
+    assert.match(workshopsPage, /alreadyRegistered \?/);
+    assert.doesNotMatch(workshopsPage, /workshops\/\[id\]\/register/);
     assert.match(src("src/app/api/workshops/[id]/route.ts"), /deleteWorkshopRegistrations\(id\)/);
   });
 
