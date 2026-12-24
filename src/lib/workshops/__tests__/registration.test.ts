@@ -422,7 +422,11 @@ describe("workshop registration authorization", () => {
     assert.match(form, /"already_registered"/);
     const workshopsPage = src("src/app/workshops/page.tsx");
     assert.match(workshopsPage, /registeredWorkshopIds\(user\)/);
-    assert.match(workshopsPage, /alreadyRegistered \?/);
+    assert.match(workshopsPage, /listWorkshopsForRegistration\(\)/);
+    assert.doesNotMatch(workshopsPage, /getWorkshopByTitle|REGISTRATION_WORKSHOP_RECORD_TITLE/);
+    const picker = src("src/components/workshops/WorkshopRegistrationPicker.tsx");
+    assert.match(picker, /alreadyRegisteredIds\.includes\(workshop\.id\)/);
+    assert.match(picker, /WorkshopRegisterForm key=\{workshop\.id\} workshopId=\{workshop\.id\}/);
     assert.doesNotMatch(workshopsPage, /workshops\/\[id\]\/register/);
     assert.match(src("src/app/api/workshops/[id]/route.ts"), /deleteWorkshopRegistrations\(id\)/);
   });

@@ -39,26 +39,33 @@ export async function listUpcomingWorkshopInterests(): Promise<string[]> {
   return [...new Set(upcoming.map((d) => workshopInterest(d.title)))];
 }
 
-/** One workshop matched by its unique, case-insensitive title, or null if it does not exist. */
-export async function getWorkshopByTitle(title: string) {
+/** Workshop details and real registration counts, without loading workshop media. */
+export async function listWorkshopsForRegistration() {
   await connectToDatabase();
-  const d = await WorkshopModel.findOne({ title }).collation(WORKSHOP_TITLE_COLLATION).select(LIST_FIELDS).lean();
-  if (!d) return null;
-  const count = await WorkshopRegistrationModel.countDocuments({ workshopId: d._id });
-  return {
+  const docs = await WorkshopModel.find({})
+    .select({ title: 1, date: 1, time: 1, location: 1, registration: 1 })
+    .sort({ date: 1 })
+    .lean();
+  const counts = new Map(
+    (
+      await WorkshopRegistrationModel.aggregate<{ _id: unknown; n: number }>([
+        { $match: { workshopId: { $in: docs.map((d) => d._id) } } },
+        { $group: { _id: "$workshopId", n: { $sum: 1 } } },
+      ])
+    ).map((c) => [String(c._id), c.n]),
+  );
+  return docs.map((d) => ({
     id: String(d._id),
     title: d.title,
-    description: d.description,
     date: d.date ? new Date(d.date).toISOString() : null,
     time: d.time ?? "",
     location: d.location ?? "",
-    ...workshopMediaFields(d),
     registration: {
       enabled: d.registration?.enabled ?? false,
       capacity: d.registration?.capacity ?? null,
-      count,
+      count: counts.get(String(d._id)) ?? 0,
     },
-  };
+  }));
 }
 
 /** Undated ("to be announced") workshops first, then newest date first. No limit returns all. */
